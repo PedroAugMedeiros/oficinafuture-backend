@@ -1,0 +1,15 @@
+# Deploy do frontend (Expo Web) a partir do monorepo OFICINAFUTURE.
+[build]
+  base = "frontend"
+  command = "npx expo export -p web"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[build.environment]
+  NODE_VERSION = "20"
+  # EXPO_PUBLIC_API_URL deve ser definida no painel do Netlify
+  # (Site settings > Environment variables) apontando para a API publicada.

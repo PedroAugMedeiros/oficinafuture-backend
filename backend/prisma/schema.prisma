@@ -1,0 +1,119 @@
+// Oficina Future — Prisma 6 + PostgreSQL (Supabase)
+// DATABASE_URL: pooler do Supabase (runtime). DIRECT_URL: conexão direta (migrations).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum StatusOrdemServico {
+  ABERTA
+  FINALIZADA
+  CANCELADA
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Cliente {
+  id        String         @id @default(cuid())
+  nome      String
+  telefone  String?
+  email     String?
+  documento String?
+  endereco  String?
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  veiculos  Veiculo[]
+  ordens    OrdemServico[]
+
+  @@map("clientes")
+}
+
+model Fornecedor {
+  id        String   @id @default(cuid())
+  nome      String
+  telefone  String?
+  email     String?
+  documento String?
+  endereco  String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  pecas     Peca[]
+
+  @@map("fornecedores")
+}
+
+model Veiculo {
+  id           String         @id @default(cuid())
+  placa        String         @unique
+  modelo       String?
+  marca        String?
+  ano          Int?
+  cor          String?
+  proprietario String?
+  clienteId    String?        @map("cliente_id")
+  cliente      Cliente?       @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+  ordens       OrdemServico[]
+
+  @@index([clienteId])
+  @@map("veiculos")
+}
+
+model Peca {
+  id                String      @id @default(cuid())
+  nome              String
+  codigo            String?     @unique
+  descricao         String?
+  categoria         String?
+  marca             String?
+  unidade           String?
+  localizacao       String?
+  precoCusto        Decimal     @default(0) @map("preco_custo") @db.Decimal(12, 2)
+  precoVenda        Decimal     @default(0) @map("preco_venda") @db.Decimal(12, 2)
+  quantidadeEstoque Int         @default(0) @map("quantidade_estoque")
+  estoqueMinimo     Int         @default(0) @map("estoque_minimo")
+  fornecedorNome    String?     @map("fornecedor_nome")
+  fornecedorId      String?     @map("fornecedor_id")
+  fornecedor        Fornecedor? @relation(fields: [fornecedorId], references: [id], onDelete: SetNull)
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  @@index([fornecedorId])
+  @@map("pecas")
+}
+
+model OrdemServico {
+  id          String             @id @default(cuid())
+  titulo      String
+  descricao   String?
+  status      StatusOrdemServico @default(ABERTA)
+  clienteNome String?            @map("cliente_nome")
+  imagem      String?
+  clienteId   String?            @map("cliente_id")
+  cliente     Cliente?           @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  veiculoId   String?            @map("veiculo_id")
+  veiculo     Veiculo?           @relation(fields: [veiculoId], references: [id], onDelete: SetNull)
+  // Sem tabela de mecânicos neste domínio: guarda o id/identificador livre.
+  mecanicoId  String?            @map("mecanico_id")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+
+  @@index([clienteId])
+  @@index([veiculoId])
+  @@index([status])
+  @@map("ordens_servico")
+}

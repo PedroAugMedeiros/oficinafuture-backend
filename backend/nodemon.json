@@ -1,0 +1,1 @@
+{"ext":"ts,json,prisma","ignore":["src/__tests__/**","dist/**"],"watch":["src","prisma/schema.prisma"]}
